@@ -128,6 +128,24 @@ dotnet run
 
 Aplikacja powinna być dostępna pod adresem wyświetlonym w terminalu.
 
+## Uwierzytelnianie i konta użytkowników
+
+Aplikacja korzysta z **ASP.NET Core Identity** (`ApplicationUser` + `IdentityRole`):
+
+- Konta dostępowe są przechowywane oddzielnie od danych ucznia i powiązane z modelem `Student` opcjonalną relacją **1:1** (`Student.UserId` → `AspNetUsers.Id`, unikalny indeks, `OnDelete: SetNull` — usunięcie konta nie usuwa danych ucznia).
+- Logowanie odbywa się za pomocą oddzielnego **loginu** (`UserName`) pod adresem `/Account/Login`. Adresy e-mail pełnią rolę wyłącznie kontaktową i nie muszą być unikalne.
+- Dostęp do listy uczniów i operacji CRUD (`/Students`) wymaga zalogowania (`[Authorize]`). Lista uczniów obsługuje paginację (`page`, `pageSize`).
+
+### Konta testowe (środowisko `Development`)
+
+Przy starcie aplikacji w środowisku `Development` (po wcześniejszym wykonaniu `dotnet ef database update`) `IdentitySeeder` automatycznie zakłada role `Admin`, `Teacher`, `Student` oraz poniższe konta testowe:
+
+| Login | Hasło | Rola | Powiązany uczeń |
+|---|---|---|---|
+| `admin` | `Admin123!` | `Admin` | — |
+| `nauczyciel1` | `Nauczyciel123!` | `Teacher` | — |
+| `uczen1` | `Uczen123!` | `Student` | Jan Kowalski (`jan.kowalski@szkola.local`) |
+
 ## Zatrzymywanie i ponowne uruchamianie bazy danych
 
 Zatrzymanie kontenerów:
