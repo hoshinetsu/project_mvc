@@ -1,44 +1,141 @@
-@model IEnumerable<project_mvc.Models.Student>
+@model project_mvc.Models.PaginatedList<project_mvc.Models.Student>
 
 @{
     ViewData["Title"] = "Lista uczniów";
+    var pageSizes = new[] { 5, 10, 25, 50 };
 }
 
 <h1>Lista uczniów</h1>
 
-<p>
-    <a asp-action="Create">Dodaj ucznia</a>
-</p>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <a asp-action="Create" class="btn btn-primary">Dodaj ucznia</a>
 
-<table class="table">
-    <thead>
-        <tr>
-            <th>Imię</th>
-            <th>Nazwisko</th>
-            <th>E-mail</th>
-            <th>Data urodzenia</th>
-            <th>Akcje</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var student in Model)
-        {
+    <form asp-action="Index" method="get" class="d-flex align-items-center gap-2">
+        <input type="hidden" name="page" value="1" />
+        <label for="pageSize" class="form-label mb-0">Na stronie:</label>
+        <select id="pageSize" name="pageSize" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+            @foreach (var size in pageSizes)
+            {
+                <option value="@size" selected="@(Model.PageSize == size)">@size</option>
+            }
+        </select>
+    </form>
+</div>
+
+@if (!Model.Any())
+{
+    <p class="text-muted">Brak uczniów do wyświetlenia.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
             <tr>
-                <td>@student.FirstName</td>
-                <td>@student.LastName</td>
-                <td>@student.Email</td>
-                <td>@student.DateOfBirth?.ToString("dd.MM.yyyy")</td>
-                <td>
-                    <a asp-action="Edit" asp-route-id="@student.Id"
-                    class="btn btn-warning btn-sm">
-                        Edytuj
-                    </a>
-                    <a asp-action="Delete" asp-route-id="@student.Id"
-                    class="btn btn-danger btn-sm">
-                        Usuń
-                    </a>
-                </td>
+                <th>Imię</th>
+                <th>Nazwisko</th>
+                <th>E-mail kontaktowy</th>
+                <th>Data urodzenia</th>
+                <th>Akcje</th>
             </tr>
+        </thead>
+        <tbody>
+            @foreach (var student in Model)
+            {
+                <tr>
+                    <td>@student.FirstName</td>
+                    <td>@student.LastName</td>
+                    <td>@student.Email</td>
+                    <td>@student.DateOfBirth?.ToString("dd.MM.yyyy")</td>
+                    <td>
+                        <a asp-action="Edit" asp-route-id="@student.Id"
+                           class="btn btn-warning btn-sm">
+                            Edytuj
+                        </a>
+                        <a asp-action="Delete" asp-route-id="@student.Id"
+                           class="btn btn-danger btn-sm">
+                            Usuń
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="text-muted small">
+            Strona @Model.PageIndex z @Model.TotalPages (łącznie uczniów: @Model.TotalCount)
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            var startPage = Math.Max(1, Model.PageIndex - 2);
+            var endPage = Math.Min(Model.TotalPages, Model.PageIndex + 2);
+
+            <nav aria-label="Paginacja listy uczniów">
+                <ul class="pagination mb-0">
+                    <li class="page-item @(Model.HasPreviousPage ? "" : "disabled")">
+                        <a class="page-link"
+                           asp-action="Index"
+                           asp-route-page="@(Model.PageIndex - 1)"
+                           asp-route-pageSize="@Model.PageSize"
+                           aria-label="Poprzednia strona">
+                            Poprzednia
+                        </a>
+                    </li>
+
+                    @if (startPage > 1)
+                    {
+                        <li class="page-item">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-page="1"
+                               asp-route-pageSize="@Model.PageSize">1</a>
+                        </li>
+                        @if (startPage > 2)
+                        {
+                            <li class="page-item disabled">
+                                <span class="page-link">&hellip;</span>
+                            </li>
+                        }
+                    }
+
+                    @for (var i = startPage; i <= endPage; i++)
+                    {
+                        <li class="page-item @(i == Model.PageIndex ? "active" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-page="@i"
+                               asp-route-pageSize="@Model.PageSize">@i</a>
+                        </li>
+                    }
+
+                    @if (endPage < Model.TotalPages)
+                    {
+                        @if (endPage < Model.TotalPages - 1)
+                        {
+                            <li class="page-item disabled">
+                                <span class="page-link">&hellip;</span>
+                            </li>
+                        }
+                        <li class="page-item">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-page="@Model.TotalPages"
+                               asp-route-pageSize="@Model.PageSize">@Model.TotalPages</a>
+                        </li>
+                    }
+
+                    <li class="page-item @(Model.HasNextPage ? "" : "disabled")">
+                        <a class="page-link"
+                           asp-action="Index"
+                           asp-route-page="@(Model.PageIndex + 1)"
+                           asp-route-pageSize="@Model.PageSize"
+                           aria-label="Następna strona">
+                            Następna
+                        </a>
+                    </li>
+                </ul>
+            </nav>
         }
-    </tbody>
-</table>
+    </div>
+}

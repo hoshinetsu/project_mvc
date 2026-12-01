@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using project_mvc.Data;
@@ -5,6 +6,7 @@ using project_mvc.Models;
 
 namespace project_mvc.Controllers;
 
+[Authorize]
 public class StudentsController : Controller
 {
     private readonly SchoolDiaryContext _context;
@@ -14,9 +16,15 @@ public class StudentsController : Controller
         _context = context;
     }
 
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(int page = 1, int pageSize = 10)
     {
-        var students = await _context.Students.ToListAsync();
+        var query = _context.Students
+            .AsNoTracking()
+            .OrderBy(s => s.LastName)
+            .ThenBy(s => s.FirstName)
+            .ThenBy(s => s.Id);
+
+        var students = await PaginatedList<Student>.CreateAsync(query, page, pageSize);
 
         return View(students);
     }
